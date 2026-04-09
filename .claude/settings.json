@@ -1,0 +1,78 @@
+{
+  "enabledMcpjsonServers": ["supabase", "filesystem"],
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch",
+      "mcp__context7__resolve-library-id",
+      "mcp__context7__query-docs",
+      "mcp__filesystem__search_files",
+      "mcp__filesystem__read_file",
+      "mcp__filesystem__list_directory",
+      "mcp__code-review-graph__detect_changes",
+      "mcp__code-review-graph__get_review_context",
+      "mcp__code-review-graph__get_impact_radius",
+      "mcp__code-review-graph__query_graph",
+      "mcp__code-review-graph__semantic_search_nodes",
+      "mcp__code-review-graph__get_architecture_overview",
+      "mcp__supabase__list_migrations",
+      "mcp__supabase__list_tables",
+      "mcp__supabase__list_extensions",
+      "mcp__supabase__generate_typescript_types",
+      "mcp__supabase__execute_sql",
+      "mcp__supabase__apply_migration",
+      "mcp__supabase__get_advisors",
+      "mcp__supabase__search_docs",
+      "Bash(pnpm test)",
+      "Bash(pnpm test:*)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm format)",
+      "Bash(pnpm build)",
+      "Bash(pnpm run supabase:*)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm remove:*)",
+      "Bash(pnpm install)",
+      "Bash(git diff:*)",
+      "Bash(git diff --name-only:*)",
+      "Bash(git diff --cached:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(find:*)",
+      "Bash(wc:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // \"\"' | { read -r f; echo \"$f\" | grep -qE '(components/|app/|theme/index|tailwind\\.config|globals\\.css)' && printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"UI file modified: %s — invoke the verify-theme skill to check for theme violations before finishing.\"}}' \"$f\" || true; } 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // \"\"' | { read -r f; echo \"$f\" | grep -qE '^(app/|components/|lib/|hooks/|store/|context/|prompts/)' && echo \"$f\" | grep -qvE '(app/api/|tests/|\\.claude/)' && printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"Source file modified: %s — invoke the testing-agent now to run or update tests for this file.\"}}' \"$f\" || true; } 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // \"\"' | { read -r f; echo \"$f\" | grep -qE '(app/api/|prompts/|middleware\\.ts|lib/supabase/|next\\.config\\.ts|supabase/)' && printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"Security-sensitive file modified: %s — invoke the security-auditor agent now.\"}}' \"$f\" || true; } 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

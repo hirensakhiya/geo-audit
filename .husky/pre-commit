@@ -1,0 +1,43 @@
+#!/usr/bin/env sh
+set -e
+
+echo "husky(pre-commit): running pnpm format"
+
+stash_ref=""
+needs_stash=0
+
+# Stash non-staged tracked changes and untracked files, keep current index.
+if ! git diff --quiet -- || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+  needs_stash=1
+  stash_message="husky-pre-commit-$(date +%s)-$$"
+  echo "husky(pre-commit): stashing non-staged changes"
+  git stash push --keep-index --include-untracked -m "$stash_message" >/dev/null
+  stash_ref="$(git stash list --format='%gd %s' | awk -v msg="$stash_message" '$0 ~ msg { print $1; exit }')"
+
+  if [ -n "$stash_ref" ]; then
+    echo "husky(pre-commit): created $stash_ref"
+  else
+    echo "husky(pre-commit): warning: could not resolve created stash ref"
+  fi
+fi
+
+pnpm format
+git add -A
+echo "husky(pre-commit): staged formatted changes"
+
+if [ -n "$stash_ref" ]; then
+  echo "husky(pre-commit): restoring non-staged changes from $stash_ref"
+  if git stash apply "$stash_ref" >/dev/null 2>&1; then
+    echo "husky(pre-commit): restored non-staged changes"
+    if git stash drop "$stash_ref" >/dev/null 2>&1; then
+      echo "husky(pre-commit): dropped $stash_ref"
+    else
+      echo "husky(pre-commit): warning: failed to drop $stash_ref; please clean up manually"
+    fi
+  else
+    echo "husky(pre-commit): warning: failed to restore $stash_ref; continuing commit and keeping stash"
+    echo "husky(pre-commit): recover later with: git stash apply $stash_ref"
+  fi
+elif [ "$needs_stash" -eq 1 ]; then
+  echo "husky(pre-commit): warning: stash expected but ref missing; continuing commit"
+fi

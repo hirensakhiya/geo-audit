@@ -1,0 +1,27 @@
+# Dependencies & build output
+node_modules
+.next/
+out/
+build/
+dist/
+
+# Test coverage
+coverage/
+
+# Lock files — let package managers own these
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# TypeScript build artifacts
+*.tsbuildinfo
+next-env.d.ts
+
+# Static assets — no value in reformatting
+public/
+
+# Git hooks (shell scripts)
+.husky/
+
+# Supabase migrations & schema
+supabase/
